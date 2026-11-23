@@ -655,9 +655,19 @@ footer small{display:block;opacity:.75;max-width:60ch;margin-top:6px}
           <label class="full">Senha<input id="l-senha" type="password" autocomplete="current-password" required maxlength="64"></label>
           <div class="full" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
             <button class="btn" type="submit" id="l-enviar">Entrar</button>
-            <a href="#" id="l-esqueci">Esqueci a senha</a>
+            <a href="#" id="l-esqueci">Esqueci a senha (código no e-mail)</a>
           </div>
           <div class="full" id="l-aviso" aria-live="polite"></div>
+          <details class="full" id="l-criador"><summary style="cursor:pointer;font-weight:700">Sou criador: chave mestra ou dados pessoais</summary>
+            <p style="margin:8px 0;color:var(--tinta-suave)">Só para os e-mails criadores (1 a 4). Use o e-mail digitado acima.</p>
+            <label class="full">Chave mestra<input id="l-chave" type="password" autocomplete="off" maxlength="64"></label>
+            <button class="btn" type="button" id="l-chave-ok">Entrar com a chave mestra</button>
+            <p style="margin:14px 0 6px;font-weight:700">Não lembra a chave? Confirme seus dados:</p>
+            <label class="full">Nome completo<input id="l-dnome" autocomplete="name" maxlength="120"></label>
+            <label class="full">Data de nascimento<input id="l-dnasc" type="date"></label>
+            <label class="full">WhatsApp com DDD<input id="l-dwhats" type="tel" inputmode="tel" maxlength="20"></label>
+            <button class="btn" type="button" id="l-dados-ok">Confirmar dados e entrar</button>
+          </details>
         </form>
         <div id="l-passo" aria-live="polite"></div>
         <div class="painel" id="painel" hidden>
@@ -721,7 +731,7 @@ footer small{display:block;opacity:.75;max-width:60ch;margin-top:6px}
 /* ===== Configuração: trocar amanhã, ao publicar no repositório próprio ===== */
 var CONFIG = {
   APP_URL: "https://claude.ai/artifact/2Skkgy44hJmULNVe4QkxRM",
-  CENTRAL_URL: "",             /* endereço /exec do servidor da Central (servidor/central.gs no repositório da Central) */
+  CENTRAL_URL: "https://script.google.com/macros/s/AKfycbzHUemEpAn0XZNf-eO2rAw9virHv4F6PERNbbUypi8jT0PaGbSa3znCw7QtbFaGvwc/exec",             /* endereço /exec do servidor da Central (servidor/central.gs no repositório da Central) */
   APP: "mesa-de-editais",
   EMAIL: "consultoranderson.invest@gmail.com",
   PORTAL: "https://marca-estrategia-tecnologia.github.io/",
@@ -972,6 +982,20 @@ $("l-esqueci").addEventListener("click", function(ev){
     else avisoLogin("erro", (r && r.mensagem) || "Não foi possível enviar o código.");
   }).catch(function(){ avisoLogin("erro","Sem conexão com o servidor agora."); });
 });
+/* Criadores: chave mestra (igual em todos os apps) e confirmação dos dados pessoais */
+function entrarCriador(corpo, bt){
+  var email = $("l-email").value.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ marca("l-email", false); avisoLogin("erro","Digite acima o seu e-mail criador."); return; }
+  if(semServidor(avisoLogin)) return;
+  corpo.email = email; corpo.app = "mesa-de-editais";
+  bt.disabled = true; avisoLogin("analise","Conferindo…");
+  api(corpo).then(function(r){
+    if(r && r.ok){ avisoLogin(null); $("l-criador").open = false; entrouCom(r); }
+    else avisoLogin("erro", (r && r.mensagem) || "Não foi possível entrar.");
+  }).catch(function(){ avisoLogin("erro","Sem conexão com o servidor agora."); }).then(function(){ bt.disabled = false; });
+}
+$("l-chave-ok").addEventListener("click", function(){ entrarCriador({acao:"entrarComChave", chave:$("l-chave").value}, this); $("l-chave").value = ""; });
+$("l-dados-ok").addEventListener("click", function(){ entrarCriador({acao:"entrarComDados", nome:$("l-dnome").value, nascimento:$("l-dnasc").value, whatsapp:$("l-dwhats").value}, this); });
 /* Retoma a sessão salva e confere no servidor */
 (function(){
   var s=null; try{ s=JSON.parse(localStorage.getItem("mesa-sessao")||"null"); }catch(e){}
